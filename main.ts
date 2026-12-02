@@ -1,91 +1,57 @@
 import*as f from'fs'
 let{MAKEFUN_INPUT_DIR:I='/input',MAKEFUN_OUTPUT_DIR:O='/output'}=process.env,
-E=i=>{throw{E:'#'+'VALUE! NUM! DIV/0! N/A REF! NAME? CIRC!'.split(' ')[i]}},
-y=v=>(typeof v)[0],
-Z={n:0,s:'',b:!1},
-K=s=>s.charCodeAt()-65+s.slice(1)*32,
-R=(a,b=a,o=[])=>{
-let x=a&31,X=b&31,r=a>>5,Y=b>>5
-if(x>X)[x,X]=[X,x]
-if(r>Y)[r,Y]=[Y,r]
-for(;r<=Y;r++)for(let j=x;j<=X;j++)o.push(r*32+j)
-o.w=X-x+1;return o},
-OPS=[/^[=<>]/,/^&/,/^[+-]/,/^[*/]/,/^\^/],
-CM=(a,b)=>{
-a??=Z[y(b)];b??=Z[y(a)]
-let d='nsb'.indexOf(y(a))-'nsb'.indexOf(y(b))
-return d||(y(a)=='s'&&(a=a.toLowerCase(),b=b.toLowerCase()),a<b?-1:+(a>b))},
-A=(a,m,x=m)=>(a.length<m||a.length>x)&&E(0)
-for(let d of f.readdirSync(I).sort()){
-let V={},F={},L=[],D={}
-for(let l of f.readFileSync(I+'/'+d+'/workbook.txt','utf8').split('\n'))if(l){
-let[n,s]=l.split('\t'),k=K(n)
-s[0]=='='?(F[k]=s.slice(1),L.push([n,k])):V[k]=s[0]=="'"?s.slice(1):s=='TRUE'?!0:s=='FALSE'?!1:/^-?\d+(\.\d+)?$/.test(s)?+s:s}
-let G=k=>{
-if(k in V){if(V[k]?.E)throw V[k];return V[k]}
-if(F[k])try{return V[k]=U(F[k]())}catch(e){throw V[k]=e}},
-U=v=>v?.w?v.length>1?E(0):G(v[0]):v,
-N=v=>{
-if(y(v=U(v))!='s')return+(v??0)
-let m=/^\s*([+-]?(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?)(%?)\s*$/i.exec(v)
-if(!m)E(0)
-let n=m[1]/(m[5]?100:1)
-return isFinite(n)?n:E(1)},
-J=v=>Math.trunc(N(v)),
-S=v=>(v=U(v),y(v)=='s'?v:v==null?'':y(v)=='b'?v?'TRUE':'FALSE':''+(v?+v.toPrecision(15):0)),
+E=i=>{throw'#'+'VALUE! NUM! DIV/0! N/A REF! NAME? CIRC!'.split` `[i]},
+y=v=>(typeof v)[0],Z={n:0,s:'',b:!1},
+FNS='SUM AVERAGE MIN MAX COUNT CONCAT IF VLOOKUP INDEX MATCH LEFT RIGHT LEN DATE YEAR MONTH DAY'.split` `,
+R=(a,b=a,o=[])=>{let[x,r,X,Y]=(a+b).match(/[A-Z]|\d+/gi);x=x.toUpperCase().charCodeAt();X=X.toUpperCase().charCodeAt();r=+r;Y=+Y;if(x>X)[x,X]=[X,x];if(r>Y)[r,Y]=[Y,r];for(o.w=X-x+1,o.h=Y-r+1;r<=Y;r++)for(let j=x;j<=X;j++)o.push(String.fromCharCode(j)+r);return o},
+CM=(a,b,t,u)=>(a??=Z[y(b)],b??=Z[y(a)],t=y(a),u=y(b),t!=u?t=='b'?1:u=='b'?-1:t<u?-1:1:(t=='s'&&(a=a.toLowerCase(),b=b.toLowerCase()),a<b?-1:+(a>b)))
+for(let d of f.readdirSync(I)){
+let V={},Q={},F={},D={}
+for(let l of(''+f.readFileSync(I+'/'+d+'/workbook.txt')).split('\n'))if(l){
+let[k,s]=l.split('\t')
+s[0]=='='?F[k]=s.slice(1).match(/"([^"]|"")*"|<>|<=|>=|\d+(\.\d+)?|\$?[A-Z]\$?\d+|[A-Z]\w*|\S/gi):V[k]=s[0]=="'"?s.slice(1):s=='TRUE'?!0:s=='FALSE'?!1:/^-?\d+(\.\d+)?$/.test(s)?+s:s}
+for(let k in F){
+let T=F[k],dp=D[k]=[]
+for(let i=0;i<T.length;i++)if(/^\$?[A-Z]\$?[1-9]\d{0,2}$/i.test(T[i])&&T[i+1]!='(')for(let c of R(T[i],T[i+1]==':'?T[i+=2]:T[i]))c in F&&dp.push(c)}
+let cy=(k,s,v=new Set)=>D[k]?.some(x=>x==s||!v.has(x)&&(v.add(x),cy(x,s,v)))
+for(let k in F)if(cy(k,k))Q[k]='#CIRC!'
+let G=k=>{if(k in Q)throw Q[k];if(k in V)return V[k];if(F[k])try{return V[k]=U(ev(F[k]))}catch(x){throw Q[k]=x}},
+U=v=>v?.w?v[1]?E(0):G(v[0]):v,
+N=v=>y(v=U(v))!='s'?+(v??0):(v=/^\s*([+-]?(\d+\.?|\.\d)\d*(e[+-]?\d+)?)(%?)\s*$/i.exec(v))?isFinite(v=v[1]/(v[4]?100:1))?v:E(1):E(0),
+S=v=>(v=U(v),y(v)=='s'?v:v==null?'':y(v)=='b'?(''+v).toUpperCase():''+(v?+v.toPrecision(15):0)),
 B=v=>y(v=U(v))=='s'?(v=v.toUpperCase(),v=='TRUE'?!0:v=='FALSE'?!1:E(0)):!!v,
-BO=(o,a,b)=>{
-if(o=='&')return S(a)+S(b)
-if(OPS[0].test(o))return o.includes('<=>'[CM(a,b)+1])
-a=N(a);b=N(b)
-if(o=='/'&&!b)E(2)
-if(o=='^')!a&&b<0?E(2):(!a&&!b||a<0&&b%1)&&E(1)
-let r=o=='+'?a+b:o=='-'?a-b:o=='*'?a*b:o=='/'?a/b:a**b
-return isFinite(r)?r||0:E(1)},
-NA=a=>{
-A(a,1,9e9);let r=[]
-for(let t of a){let x=t();if(x?.w)for(let c of x){let v=G(c);y(v)=='n'&&r.push(v)}else r.push(N(x))}
-return r},
-SM=n=>{let s=0;for(let v of n)isFinite(s+=v)||E(1);return s||0},
-LK=(v,r,p)=>{
-let b=-1
-for(let i=0;i<r.length;i++){
-let x;try{x=G(r[i])}catch{continue}
-if(x!=null&&y(x)==y(v)){let c=CM(x,v);if(!p){if(!c)return i}else if(c*p>0)break;else b=i}}
-return b<0?E(3):b},
-LR=(a,r)=>{A(a,1,2);let s=S(a[0]()),n=a[1]?J(a[1]()):1;return n<0?E(0):r?n?s.slice(-n):'':s.slice(0,n)},
-DT=(a,k)=>{A(a,1);let s=Math.floor(N(a[0]()));return s>=61&&s<=2958465?+new Date((s-25569)*864e5).toISOString().split(/\D/)[k]:E(1)},
-FN={
-SUM:a=>SM(NA(a)),
-AVERAGE:a=>{let n=NA(a);return n.length?SM(n)/n.length||0:E(2)},
-MIN:a=>{let n=NA(a);return n.length?Math.min(...n)||0:0},
-MAX:a=>{let n=NA(a);return n.length?Math.max(...n)||0:0},
-COUNT:a=>{A(a,1,9e9);let c=0;for(let t of a)try{let x=t();if(x?.w)for(let k of x)try{y(G(k))=='n'&&c++}catch{}else if(x!=null)N(x),c++}catch{}return c},
-IF:a=>(A(a,2,3),B(a[0]())?U(a[1]()):a[2]?U(a[2]()):!1),
-VLOOKUP:a=>{A(a,3,4);let v=U(a[0]()),t=(v==null&&E(3),a[1]()),k=t?.w?J(a[2]()):E(0),p=a[3]?B(a[3]()):1;return k<1?E(0):k>t.w?E(4):G(t[LK(v,t.filter((_,j)=>!(j%t.w)),+p)*t.w+k-1])},
-INDEX:a=>{A(a,2,3);let t=a[0](),r=t?.w?J(a[1]()):E(0),c=a[2]?J(a[2]()):1;if(!a[2]&&t.length==t.w&&t.w>1)[r,c]=[1,r];return r<1||c<1?E(0):r>t.length/t.w||c>t.w?E(4):G(t[(r-1)*t.w+c-1])},
-MATCH:a=>{A(a,2,3);let v=U(a[0]()),t=(v==null&&E(3),a[1]()),p=t?.w?a[2]?Math.sign(J(a[2]())):1:E(0);return t.w>1&&t.length>t.w?E(3):LK(v,t,p)+1},
-CONCAT:a=>{A(a,1,9e9);let s='';for(let t of a){let x=t();if(x?.w)for(let c of x)s+=S(G(c));else s+=S(x)}return s},
-LEFT:a=>LR(a,0),RIGHT:a=>LR(a,1),LEN:a=>(A(a,1),S(a[0]()).length),
-DATE:a=>{A(a,3);let[Y,M,q]=a.map(x=>J(x())),s=Y<1900||Y>9999?0:Date.UTC(Y,M-1,q)/864e5+25569;return s>=61&&s<=2958465?s:E(1)},
-YEAR:a=>DT(a,0),MONTH:a=>DT(a,1),DAY:a=>DT(a,2)}
-for(let[,k]of L){
-let T=F[k].match(/"([^"]|"")*"|<>|<=|>=|\d+(\.\d+)?|\$?[A-Za-z_][\w$]*|\S/g)||[],p=0,dp=new Set,
-pe=(l=0)=>{let a=l<5?pe(l+1):pp();while(OPS[l]?.test(T[p])){let o=T[p++],b=l<5?pe(l+1):pp(),x=a;a=()=>BO(o,U(x()),U(b()))}return a},
-pp=()=>{let a=ps();while(T[p]=='%'){p++;let x=a;a=()=>N(x())/100}return a},
-ps=()=>{let t=T[p];if(t=='+'||t=='-'){p++;let x=ps();return t=='+'?()=>U(x()):()=>-N(x())||0}return pa()},
-pa=()=>{
+LK=(v,r,p,st=1)=>{let b=-1;for(let i=0;i*st<r.length;i++){let x;try{x=G(r[i*st])}catch{continue}if(x!=null&&y(x)==y(v)){let c=CM(x,v);if(!p){if(!c)return i}else if(c*p>0)break;else b=i}}return b<0?E(3):b},
+FN=(u,a)=>{
+let i=FNS.indexOf(u),l=a.length,j=k=>Math.trunc(N(a[k]()))
+if(i<0)E(5)
+if(l<'11111123221113111'[i]||l>'aaaaaa34332213111'[i])E(0)
+if(i<6){
+let n=[],s='',k=i==4,q=i==5
+for(let t of a)try{let x=t();if(x?.w)for(let z of x)try{let v=G(z);q?s+=S(v):y(v)=='n'&&n.push(v)}catch(e){if(!k)throw e}else q?s+=S(x):(!k||x!=null)&&n.push(N(x))}catch(e){if(!k)throw e}
+let r=0;if(i<2)for(let v of n)isFinite(r+=v)||E(1)
+return q?s:k?n.length:!i?r||0:i<2?n.length?r/n.length||0:E(2):n.length?Math[i<3?'min':'max'](...n)||0:0}
+if(i==6)return B(a[0]())?U(a[1]()):l>2?U(a[2]()):!1
+if(i==7||i==9){let m=i>8,v=U(a[0]()),t=(v==null&&E(3),a[1]());t?.w||E(0);let k=m?1:j(2),p=m?l>2?Math.sign(j(2)):1:l>3?+B(a[3]()):1;if(!m&&(k<1?E(0):k>t.w&&E(4))||m&&t.w>1&&t.h>1)E(3);let r=LK(v,t,p,m?1:t.w);return m?r+1:G(t[r*t.w+k-1])}
+if(i==8){let t=a[0](),r=t?.w?j(1):E(0),c=l>2?j(2):1;if(l<3&&t.h==1&&t.w>1)[r,c]=[1,r];return r<1||c<1?E(0):r>t.h||c>t.w?E(4):G(t[(r-1)*t.w+c-1])}
+if(i<13){let s=S(a[0]());if(i>11)return s.length;let n=l>1?j(1):1;return n<0?E(0):i<11?s.slice(0,n):n?s.slice(-n):''}
+let s=i<14?(Y=j(0),M=j(1),q=j(2),Y<1900||Y>9999?0:Date.UTC(Y,M-1,q)/864e5+25569):Math.floor(N(a[0]()))
+return s>=61&&s<=2958465?i<14?s:+new Date((s-25569)*864e5).toISOString().split(/\D/)[i-14]:E(1)},
+OPS=[/^[=<>]/,/^&/,/^[+-]/,/^[*/]/,/^\^/],
+ev=(T,p=0)=>{
+let pe=(l=0)=>{
+if(l<5){let a=pe(l+1);for(;OPS[l].test(T[p]);){let o=T[p++];a=U(a);let b=U(pe(l+1));a=l?l<2?S(a)+S(b):((a=N(a),b=N(b)),o=='/'&&!b||o=='^'&&!a&&b<0?E(2):o=='^'&&!a&&!b?E(1):isFinite(o=o=='+'?a+b:o=='-'?a-b:o=='*'?a*b:o=='/'?a/b:a**b)?o||0:E(1)):o.includes('<=>'[CM(a,b)+1])}return a}
+if(l<6){let a=pe(6);for(;T[p]=='%';p++)a=N(a)/100;return a}
 let t=T[p++]
-if(t=='('){let a=pe();p++;return a}
-if(t[0]=='"'){let s=t.slice(1,-1).replace(/""/g,'"');return()=>s}
-if(t[0]<'A'&&t[0]!='$')return()=>+t
-let u=t.toUpperCase()
-if(T[p]=='('){p++;let a=[];if(T[p]!=')'){a.push(pe());while(T[p]==',')p++,a.push(pe())}p++;return()=>FN[u]?FN[u](a):E(5)}
-if(u=='TRUE'||u=='FALSE')return()=>u=='TRUE'
-if(/^\$?[A-Z]\$?[1-9]\d{0,2}$/.test(u)){let q=K(u.replace(/\$/g,'')),r=T[p]==':'?(p++,R(q,K(T[p++].toUpperCase().replace(/\$/g,'')))):R(q);for(let c of r)c in F&&dp.add(c);return()=>r}
-return()=>E(5)}
-F[k]=pe();D[k]=[...dp]}
-for(let[,k]of L){let s=new Set,st=[...D[k]];while(st.length){let c=st.pop();if(c==k){V[k]={E:'#CIRC!'};break}s.has(c)||(s.add(c),st.push(...D[c]))}}
-let o=''
-for(let[n,k]of L){let v;try{let x=G(k);v=x==null?'0':y(x)=='n'?''+(x||0):y(x)=='s'?JSON.stringify(x):x?'TRUE':'FALSE'}catch(e){v=e.E}o+=n+'\t'+v+'\n'}
-f.mkdirSync(O+'/'+d,{recursive:!0});f.writeFileSync(O+'/'+d+'/values.txt',o)}
+if(t=='+'||t=='-')return t=='+'?U(pe(6)):-N(pe(6))||0
+if(t=='(')return t=pe(),p++,t
+if(t[0]=='"')return t.slice(1,-1).replace(/""/g,'"')
+if(t[0]<'@'&&t[0]!='$')return+t
+t=t.toUpperCase()
+if(T[p]=='('){let a=[];if(T[++p]!=')')for(;;){a.push(p);for(let d=0;T[p]&&(d||T[p]!=','&&T[p]!=')');p++)d+=(T[p]=='(')-(T[p]==')');if(T[p++]!=',')break}else p++;return FN(t,a.map(q=>()=>ev(T,q)))}
+if(t=='TRUE'|t=='FALSE')return t=='TRUE'
+if(/^\$?[A-Z]\$?[1-9]\d{0,2}$/.test(t))return T[p]==':'?(p++,R(t,T[p++])):R(t)
+E(5)}
+return pe()},
+Y,M,q
+f.mkdirSync(O+'/'+d,{recursive:!0})
+f.writeFileSync(O+'/'+d+'/values.txt',Object.keys(F).map(k=>{try{let x=G(k);return k+'\t'+(y(x)=='b'?(''+x).toUpperCase():JSON.stringify(x??0))}catch(x){return k+'\t'+x}}).join('\n')+'\n')}
